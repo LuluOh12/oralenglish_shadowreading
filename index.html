@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>每日英语跟读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#1a1a1a;--ink2:#555;--ink3:#999;
+  --paper:#faf9f7;--paper2:#f4f2ef;--paper3:#ece8e2;
+  --border:#ddd8ce;--border2:#ccc5b8;
+  --blue-bg:#daeefb;--blue-bd:#93c8f0;--blue-text:#2a7db5;
+  --pink-bg:#fce4ef;--pink-bd:#f4a7bf;--pink-text:#c2547a;
+  --green-bg:#e2f5ea;--green-bd:#7dcc99;--green-text:#2d8a52;
+  --red-bg:#fdecea;--red-bd:#f5a6a0;--red-text:#c0392b;
+  --hi:#f5c842;/* karaoke highlight */
+  --r:10px;--rs:20px;
+  --font:'Noto Serif SC',serif;--mono:'DM Mono',monospace;
+  --shadow:0 2px 10px rgba(0,0,0,.07);
+}
+html,body{height:100%;background:var(--paper);color:var(--ink);font-family:var(--font)}
+
+/* ── HEADER ── */
+.hdr{display:flex;align-items:center;gap:12px;padding:11px 20px;background:var(--paper);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.logo{font-size:15px;font-weight:600;color:var(--blue-text)}
+.vtitle{flex:1;font-size:13px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vmeta{font-size:11px;color:var(--ink3)}
+
+/* ── LAYOUT ── */
+.layout{display:grid;grid-template-columns:1fr 1fr;height:calc(100vh - 49px);overflow:hidden}
+.left{display:flex;flex-direction:column;border-right:1px solid var(--border);overflow:hidden}
+.right{display:flex;flex-direction:column;overflow:hidden}
+
+/* ── VIDEO ── */
+.vid-wrap{position:relative;padding-bottom:56.25%;background:#000;flex-shrink:0}
+.vid-wrap #ytp{position:absolute;top:0;left:0;width:100%;height:100%}
+.vpbar{height:3px;background:var(--paper3);flex-shrink:0}
+.vpfill{height:100%;background:var(--blue-text);transition:width .3s}
+
+/* ── VIDEO CONTROLS ── */
+.vid-ctrl{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;background:var(--paper2);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.vbtn{display:inline-flex;align-items:center;gap:4px;padding:5px 15px;border-radius:var(--rs);border:1px solid var(--blue-bd);background:var(--blue-bg);color:var(--blue-text);font-size:12px;font-family:var(--font);cursor:pointer;transition:all .15s;white-space:nowrap;font-weight:500}
+.vbtn:hover{filter:brightness(.93)}
+.vbtn.pink{border-color:var(--pink-bd);background:var(--pink-bg);color:var(--pink-text)}
+.vbtn.plain{border-color:var(--border2);background:var(--paper);color:var(--ink2)}
+.vbtn.playbig{font-size:15px;padding:5px 18px;border-color:var(--pink-bd);background:var(--pink-bg);color:var(--pink-text)}
+.vbtn.active-pink{border-color:var(--pink-text);background:var(--pink-text);color:#fff}
+
+/* ── AUTOPAUSE ROW (below vid ctrl, only visible when blind) ── */
+.ap-row{display:none;align-items:center;justify-content:center;gap:10px;padding:7px 14px;background:var(--paper2);border-bottom:1px solid var(--border);font-size:12px;color:var(--ink2);flex-shrink:0}
+.ap-row.show{display:flex}
+.tog{position:relative;width:34px;height:18px}
+.tog input{opacity:0;width:0;height:0}
+.tsl{position:absolute;inset:0;background:var(--border2);border-radius:99px;cursor:pointer;transition:.2s}
+.tsl:before{content:'';position:absolute;width:14px;height:14px;left:2px;bottom:2px;background:#fff;border-radius:50%;transition:.2s}
+.tog input:checked+.tsl{background:var(--pink-text)}
+.tog input:checked+.tsl:before{transform:translateX(16px)}
+
+/* ── LEFT BLANK (below controls) ── */
+.left-blank{flex:1;background:var(--paper);display:flex;align-items:center;justify-content:center}
+.left-blank-hint{font-size:13px;color:var(--ink3)}
+
+/* ── RIGHT TABS ── */
+.tabs{display:flex;background:var(--paper2);border-bottom:1px solid var(--border);flex-shrink:0}
+.tab{flex:1;padding:9px 4px;text-align:center;font-size:13px;font-weight:500;color:var(--ink3);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.tab:hover{color:var(--ink2)}
+.tab.active{color:var(--blue-text);border-bottom-color:var(--blue-text);background:var(--paper)}
+
+/* ── VIEWS ── */
+.view{display:none;flex:1;overflow:hidden;flex-direction:column}
+.view.show{display:flex}
+
+/* ── SUBTITLE VIEW ── */
+.sub-lang-bar{display:flex;align-items:center;gap:6px;padding:7px 14px;background:var(--paper2);border-bottom:1px solid var(--border);flex-shrink:0}
+.sub-lang-label{font-size:11px;color:var(--ink3)}
+.slbtn{padding:3px 13px;border-radius:var(--rs);border:1px solid var(--blue-bd);background:var(--blue-bg);color:var(--blue-text);font-size:11px;cursor:pointer;transition:all .15s;font-weight:500}
+.slbtn.active{background:var(--pink-bg);border-color:var(--pink-bd);color:var(--pink-text)}
+
+/* subtitle list: karaoke scroll */
+.sub-area{flex:1;overflow-y:auto;background:var(--paper)}
+.sub-chunk{padding:13px 17px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s}
+.sub-chunk:hover{background:var(--paper2)}
+.sub-chunk.cur{background:var(--blue-bg);border-left:3px solid var(--blue-text)}
+.sub-num{font-size:10px;color:var(--ink3);font-family:var(--mono);margin-bottom:4px}
+.sub-en{font-size:14px;line-height:1.8;font-family:var(--mono)}
+.sub-cn{font-size:12px;color:var(--ink2);margin-top:2px;line-height:1.5}
+/* word highlight */
+.w{display:inline}
+.w.lit{background:var(--hi);border-radius:2px;padding:0 1px}
+
+/* ── SHADOW VIEW ── */
+.sm-bar{display:flex;gap:6px;padding:9px 14px;background:var(--paper2);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.smbtn{padding:4px 14px;border-radius:var(--rs);border:1px solid var(--blue-bd);background:var(--blue-bg);color:var(--blue-text);font-size:12px;cursor:pointer;transition:all .15s;font-weight:500}
+.smbtn.active{background:var(--pink-bg);border-color:var(--pink-bd);color:var(--pink-text)}
+
+/* nav mini box (cont/timed top) */
+.nav-box{display:flex;align-items:center;gap:8px;margin:10px 14px 0;padding:8px 12px;background:var(--paper2);border:1px solid var(--border);border-radius:var(--r);flex-shrink:0}
+.nav-info{font-size:12px;color:var(--ink3);flex:1;text-align:center}
+
+.sm-panel{display:none;flex:1;overflow-y:auto;padding:12px 14px}
+.sm-panel.show{display:block}
+/* cont/timed: full height list */
+.sm-panel-list{display:none;flex:1;flex-direction:column;overflow:hidden}
+.sm-panel-list.show{display:flex}
+.shadow-list{flex:1;overflow-y:auto}
+
+/* cards */
+.card{background:var(--paper);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:var(--shadow)}
+.card.cur{border-color:var(--blue-text);background:var(--blue-bg)}
+.card-meta{font-size:10px;color:var(--ink3);font-family:var(--mono);margin-bottom:5px}
+.card-en{font-size:14px;font-family:var(--mono);line-height:1.8;margin-bottom:4px}
+.card-cn{font-size:12px;color:var(--ink2);margin-bottom:10px}
+.card-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cbtn{display:inline-flex;align-items:center;gap:4px;padding:5px 14px;border-radius:var(--rs);border:1px solid var(--blue-bd);background:var(--blue-bg);color:var(--blue-text);font-size:12px;font-family:var(--font);cursor:pointer;transition:all .15s;white-space:nowrap;font-weight:500}
+.cbtn:hover{filter:brightness(.93)}
+.cbtn.pink{border-color:var(--pink-bd);background:var(--pink-bg);color:var(--pink-text)}
+.cbtn.green{border-color:var(--green-bd);background:var(--green-bg);color:var(--green-text)}
+.cbtn.red{border-color:var(--red-bd);background:var(--red-bg);color:var(--red-text)}
+.rec-st{font-size:11px;color:var(--ink3)}
+.rec-dot{width:7px;height:7px;background:var(--red-text);border-radius:50%;display:inline-block;animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* cont/timed rows */
+.srow{padding:12px 17px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s}
+.srow:hover{background:var(--paper2)}
+.srow.cur{background:var(--blue-bg);border-left:3px solid var(--blue-text)}
+.srow-num{font-size:10px;color:var(--ink3);font-family:var(--mono);margin-bottom:3px}
+.srow-mask{font-size:14px;font-family:var(--mono);color:var(--border2);letter-spacing:2px;user-select:none}
+/* timed countdown */
+.cd-wrap{margin-top:8px}
+.cd-bar{height:4px;background:var(--border);border-radius:99px;overflow:hidden}
+.cd-fill{height:100%;background:linear-gradient(90deg,var(--pink-text),var(--blue-text));border-radius:99px;transition:width .1s linear}
+.cd-label{font-size:11px;color:var(--pink-text);margin-bottom:3px}
+
+/* dictate / fill */
+.dc-card{background:var(--paper);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:var(--shadow)}
+.dc-meta{font-size:10px;color:var(--ink3);font-family:var(--mono);margin-bottom:4px}
+.dc-prompt{font-size:12px;color:var(--ink2);margin-bottom:8px;line-height:1.5}
+.dc-row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.dc-input{flex:1;padding:7px 12px;border:1px solid var(--border2);border-radius:var(--rs);background:var(--paper2);font-size:13px;font-family:var(--mono);color:var(--ink);outline:none;transition:border .15s}
+.dc-input:focus{border-color:var(--blue-text);background:#fff}
+.dc-answer{font-size:13px;font-family:var(--mono);color:var(--green-text);margin-top:6px;padding:7px 11px;background:var(--green-bg);border-radius:8px;display:none;line-height:1.6}
+.dc-answer.show{display:block}
+.blank-wd{display:inline-block;min-width:50px;border-bottom:2px solid var(--pink-text);color:transparent;background:var(--pink-bg);border-radius:3px;padding:0 3px;font-family:var(--mono);font-size:14px}
+.blank-wd.rev{color:var(--pink-text)}
+
+/* note */
+.note-card{background:var(--paper);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:var(--shadow)}
+.note-input{width:100%;padding:7px 11px;border:1px solid var(--border2);border-radius:8px;background:var(--paper2);font-size:13px;font-family:var(--font);color:var(--ink);outline:none;resize:vertical;min-height:55px;margin-top:6px}
+.note-input:focus{border-color:var(--blue-text);background:#fff}
+.note-saved{font-size:11px;color:var(--green-text);margin-top:3px;display:none}
+
+/* sub-mode bar (dictate/fill) */
+.dc-bar{display:flex;gap:6px;padding:9px 14px;background:var(--paper2);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.dc-scroll{flex:1;overflow-y:auto;padding:12px 14px}
+
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+
+@media(max-width:768px){
+  .layout{grid-template-columns:1fr;height:auto;overflow:visible}
+  .left{border-right:none;border-bottom:1px solid var(--border)}
+  .right{min-height:60vh}
+  .sm-panel-list{min-height:40vh}
+}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="logo">每日英语</div>
+  <div class="vtitle">For those feeling behind in life — Life Of Riza</div>
+  <div class="vmeta">84句</div>
+</div>
+
+<div class="layout">
+  <!-- ══ LEFT ══ -->
+  <div class="left">
+    <div class="vid-wrap">
+      <!-- 本地视频：将视频文件与本网页放在同一目录，文件名改为 video.mp4 即可 -->
+      <video id="ytp" controls style="position:absolute;top:0;left:0;width:100%;height:100%;background:#000" preload="metadata">
+        <source src="video.mp4" type="video/mp4">
+        您的浏览器不支持视频播放。
+      </video>
+    </div>
+    <div class="vpbar"><div class="vpfill" id="vpf" style="width:0%"></div></div>
+
+    <!-- 视频控制：字幕 | 上一句 | 播放 | 下一句 | 盲听，居中 -->
+    <div class="vid-ctrl">
+      <button class="vbtn" id="btn-sub" onclick="cycleSubLang()">📄 字幕</button>
+      <button class="vbtn plain" onclick="vidGo(-1)">⏮ 上一句</button>
+      <button class="vbtn playbig" id="btn-play" onclick="togglePlay()">▶</button>
+      <button class="vbtn plain" onclick="vidGo(1)">下一句 ⏭</button>
+      <button class="vbtn pink" id="btn-blind" onclick="toggleBlind()">👂 盲听</button>
+    </div>
+
+    <!-- 单句自动暂停开关，仅盲听时显示 -->
+    <div class="ap-row" id="ap-row">
+      单句播放完自动暂停
+      <label class="tog"><input type="checkbox" id="ap-tog" onchange="setAutoPause(this.checked)"><span class="tsl"></span></label>
+    </div>
+
+    <!-- 左侧空白区 -->
+    <div class="left-blank">
+      <div class="left-blank-hint" id="left-hint">点击字幕按钮在右侧显示字幕</div>
+    </div>
+  </div>
+
+  <!-- ══ RIGHT ══ -->
+  <div class="right">
+    <div class="tabs">
+      <div class="tab active" id="tab-subtitle" onclick="setTab('subtitle')">字幕</div>
+      <div class="tab" id="tab-shadow" onclick="setTab('shadow')">跟读</div>
+      <div class="tab" id="tab-dictate" onclick="setTab('dictate')">听写</div>
+      <div class="tab" id="tab-fill" onclick="setTab('fill')">挖空</div>
+      <div class="tab" id="tab-note" onclick="setTab('note')">笔记</div>
+    </div>
+
+    <!-- 字幕 view -->
+    <div class="view show" id="view-subtitle">
+      <div class="sub-lang-bar">
+        <span class="sub-lang-label">字幕模式：</span>
+        <button class="slbtn active" id="slb-en" onclick="setSubLang('en')">英文</button>
+        <button class="slbtn" id="slb-bi" onclick="setSubLang('bi')">双语</button>
+      </div>
+      <div class="sub-area" id="sub-area"></div>
+    </div>
+
+    <!-- 跟读 view -->
+    <div class="view" id="view-shadow">
+      <div class="sm-bar">
+        <button class="smbtn active" id="sm-single" onclick="setSM('single')">单句跟读</button>
+        <button class="smbtn" id="sm-cont" onclick="setSM('cont')">连续跟读</button>
+        <button class="smbtn" id="sm-timed" onclick="setSM('timed')">限时跟读</button>
+      </div>
+
+      <!-- 单句跟读 -->
+      <div class="sm-panel show" id="smp-single">
+        <div id="single-content"></div>
+      </div>
+
+      <!-- 连续跟读 -->
+      <div class="sm-panel-list" id="smp-cont">
+        <!-- 导航框在顶部 -->
+        <div class="nav-box">
+          <button class="cbtn" onclick="contGo(-1)">⏮ 上一句</button>
+          <button class="cbtn pink" onclick="contPlay()">▶ 播放</button>
+          <button class="cbtn" onclick="contGo(1)">下一句 ⏭</button>
+        </div>
+        <div style="height:8px;flex-shrink:0"></div>
+        <div class="shadow-list" id="cont-list"></div>
+      </div>
+
+      <!-- 限时跟读 -->
+      <div class="sm-panel-list" id="smp-timed">
+        <!-- 导航框在顶部 -->
+        <div class="nav-box">
+          <button class="cbtn" onclick="timedGo(-1)">⏮ 上一句</button>
+          <button class="cbtn pink" id="timed-btn" onclick="startTimed()">▶ 开始</button>
+          <button class="cbtn" onclick="timedGo(1)">下一句 ⏭</button>
+        </div>
+        <div style="height:8px;flex-shrink:0"></div>
+        <div class="shadow-list" id="timed-list"></div>
+      </div>
+    </div>
+
+    <!-- 听写 view -->
+    <div class="view" id="view-dictate">
+      <div class="dc-bar">
+        <button class="smbtn active" id="dm-cn" onclick="setDM('cn')">显示中文</button>
+        <button class="smbtn" id="dm-none" onclick="setDM('none')">无提示</button>
+      </div>
+      <div class="dc-scroll" id="dictate-content"></div>
+    </div>
+
+    <!-- 挖空 view -->
+    <div class="view" id="view-fill">
+      <div class="dc-bar">
+        <button class="smbtn active" id="fm-cn" onclick="setFM('cn')">显示中文</button>
+        <button class="smbtn" id="fm-none" onclick="setFM('none')">隐藏中文</button>
+      </div>
+      <div class="dc-scroll" id="fill-content"></div>
+    </div>
+
+    <!-- 笔记 view -->
+    <div class="view" id="view-note">
+      <div class="dc-scroll" id="note-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════ DATA ═══════════════
+const chunks=[
+  {text:"Somewhere between childhood and now,",cn:"在童年与现在之间的某个时刻，",t:5},
+  {text:"we learned how to measure our lives and milestones.",cn:"我们学会了用里程碑来衡量自己的人生。",t:7},
+  {text:"First day of school, last day of school,",cn:"开学第一天、毕业最后一天、",t:10},
+  {text:"first job, first promotion,",cn:"第一份工作、第一次晋升、",t:12},
+  {text:"marriage, house, kids — you know the list.",cn:"结婚、买房、生孩子——你懂的。",t:14},
+  {text:"And it can feel really overwhelming",cn:"而当我们没有按时完成这些事时，",t:21},
+  {text:"when we're not ticking those boxes when we're supposed to.",cn:"会感到非常沮丧和压迫感。",t:22},
+  {text:"It can feel like everyone is moving forward",cn:"感觉好像每个人都在向前走，",t:25},
+  {text:"and we're just falling behind.",cn:"而我们却在落后。",t:28},
+  {text:"Recently, I've been thinking a lot",cn:"最近，我一直在大量思考",t:60},
+  {text:"about how we define success,",cn:"关于我们如何定义成功，",t:62},
+  {text:"and what that looks like now",cn:"以及现在的成功是什么样的，",t:65},
+  {text:"versus what I thought it would look like a couple years ago.",cn:"与几年前我所认为的相比。",t:67},
+  {text:"And it made me realize",cn:"这让我意识到，",t:69},
+  {text:"that this is something I should probably revisit every so often,",cn:"我应该时不时地重新审视这个问题，",t:71},
+  {text:"because as life changes,",cn:"因为随着生活的变化，",t:73},
+  {text:"the way we measure it sort of has to change too.",cn:"我们衡量它的方式也必须随之改变。",t:76},
+  {text:"Love this train of thought —",cn:"这个思路让我很有感触——",t:125},
+  {text:"it first happened when I was thinking",cn:"最初是在我思考",t:127},
+  {text:"of ways I had measured progress throughout my life.",cn:"我一生中如何衡量进步时产生的。",t:129},
+  {text:"When I was a kid, I did sports.",cn:"我小时候做运动。",t:132},
+  {text:"I would measure it by medals",cn:"我用奖牌来衡量，",t:134},
+  {text:"or moving up in lessons.",cn:"或者升到更高的级别。",t:136},
+  {text:"But after graduating,",cn:"但毕业之后，",t:138},
+  {text:"I stepped away from competing,",cn:"我退出了比赛，",t:140},
+  {text:"and I was at a sudden loss",cn:"突然间我完全不明白",t:141},
+  {text:"as to why I felt the way that I did.",cn:"为什么自己会有那样的感觉。",t:143},
+  {text:"And at the time, I didn't realize",cn:"当时我并没有意识到，",t:145},
+  {text:"that I had lost the main indicator",cn:"我已经失去了主要的参照物，",t:147},
+  {text:"of my measure of progress and subsequently success.",cn:"失去了衡量进步乃至成功的标准。",t:150},
+  {text:"It got me thinking —",cn:"这让我想到——",t:155},
+  {text:"maybe all of us have these markers",cn:"也许我们每个人都有这些参照物，",t:157},
+  {text:"we lean on without even noticing,",cn:"我们在不知不觉中依赖着它们，",t:159},
+  {text:"and when they disappear,",cn:"而当它们消失时，",t:162},
+  {text:"it can feel like the ground has shifted beneath us.",cn:"会感觉脚下的土地发生了移动。",t:163},
+  {text:"But realizing this allowed me to look at things differently",cn:"但意识到这一点后，我得以用不同的视角看待事物，",t:168},
+  {text:"and reevaluate what progress and success look like",cn:"并重新评估进步和成功",t:171},
+  {text:"now in relevance to my life.",cn:"在我现在生活中意味着什么。",t:173},
+  {text:"Currently, if you keep measuring your current life",cn:"如果你继续用旧定义衡量现在的生活，",t:176},
+  {text:"with a definition you picked up at 16 or 21,",cn:"那个你在16岁或21岁时形成的定义，",t:180},
+  {text:"it's going to feel like you're falling behind",cn:"你会感觉自己在落后，",t:182},
+  {text:"even when you're not.",cn:"即使你并没有。",t:185},
+  {text:"So when things start to feel off,",cn:"所以当事情开始感觉不对劲时，",t:189},
+  {text:"it's easy to assume something's wrong",cn:"很容易就认定出了问题，",t:191},
+  {text:"without realizing the definition you're using",cn:"却没意识到你使用的定义",t:193},
+  {text:"might just be outdated.",cn:"可能只是过时了。",t:195},
+  {text:"Oftentimes, we feel behind",cn:"很多时候，我们感到落后，",t:211},
+  {text:"because we're not where we think we should be at this point in time,",cn:"是因为我们没有达到我们认为应该达到的水平，",t:212},
+  {text:"but what we don't see is that",cn:"但我们没看到的是，",t:215},
+  {text:"where we're at now is preparing us for what's ahead.",cn:"我们现在所处的位置正在为未来做准备。",t:218},
+  {text:"Making your own way in the world is exciting.",cn:"在世界上走出自己的道路是令人兴奋的。",t:222},
+  {text:"You know what you want and you're going for it.",cn:"你知道自己想要什么，并且正在努力争取。",t:225},
+  {text:"But when everyone around you seems to be following a clear-cut path,",cn:"但当周围的人都在遵循清晰的道路时，",t:228},
+  {text:"it's really hard not to wonder",cn:"你很难不去怀疑，",t:229},
+  {text:"if you are the one doing something wrong.",cn:"是不是自己做错了什么。",t:232},
+  {text:"I remember in the early years of pursuing YouTube,",cn:"我记得在刚开始做YouTube的时候，",t:240},
+  {text:"I was always wondering why it just wasn't happening for me yet.",cn:"我总是纳闷为什么我还没成功。",t:244},
+  {text:"It was frustrating.",cn:"真令人沮丧。",t:248},
+  {text:"And to add to my already growing doubt,",cn:"更加剧了我日益增长的疑虑的是，",t:248},
+  {text:"I had friends that were already moving on",cn:"我的一些朋友已经开始了",t:251},
+  {text:"with the next chapter of their life.",cn:"人生的新篇章。",t:254},
+  {text:"It felt like everyone knew their path,",cn:"感觉每个人都知道自己的路，",t:256},
+  {text:"and I was still trying to find my way,",cn:"而我还在摸索自己的方向，",t:257},
+  {text:"but there was something in me that wanted to stay the course.",cn:"但我内心深处却想坚持下去。",t:260},
+  {text:"And so I pursued the path.",cn:"于是我便踏上了这条道路。",t:263},
+  {text:"And looking back now,",cn:"现在回想起来，",t:267},
+  {text:"everything I learned along the way was so necessary",cn:"我一路走来学到的一切都非常必要，",t:270},
+  {text:"and contributed in some form to what I do today,",cn:"并以某种形式对今天的我做出了贡献，",t:271},
+  {text:"even if it felt like a detour at the time.",cn:"即使当时感觉像是走了一条弯路。",t:275},
+  {text:"The more I think about it,",cn:"我越想越觉得，",t:288},
+  {text:"the more I think that 8 billion people",cn:"80亿人",t:290},
+  {text:"can't be on the same path, right?",cn:"不可能走同一条路，对吧？",t:292},
+  {text:"Like how would that work?",cn:"那具体该怎么操作呢？",t:294},
+  {text:"We're all different.",cn:"我们每个人都不一样。",t:296},
+  {text:"We can't all like the same things",cn:"我们不可能都喜欢同样的东西，",t:296},
+  {text:"or hit the same milestones at the same time.",cn:"也不可能同时达到同样的里程碑。",t:298},
+  {text:"Some get married young, some never want to at all.",cn:"有些人早早结婚，有些人则根本不想结婚。",t:301},
+  {text:"Others become nomads and call the road home.",cn:"另一些人则成为游牧民族，把道路当作自己的家。",t:304},
+  {text:"Some are happy building a quiet life.",cn:"有些人乐于过平静的生活。",t:306},
+  {text:"You're allowed to choose your own adventure,",cn:"你可以选择自己的冒险之路，",t:308},
+  {text:"not just once, but over and over again.",cn:"而且不止一次，可以一次又一次。",t:311},
+  {text:"I find that we often feel behind",cn:"我发现我们常常感到落后，",t:346},
+  {text:"because we have this idea of how something should have been,",cn:"是因为我们对某件事应该如何发展抱有某种想法，",t:348},
+  {text:"but seldom does it happen like that.",cn:"但事情很少会按照我们预想的那样发展。",t:353},
+  {text:"And I think that's where a lot of the doubt comes from —",cn:"我认为很多疑虑都源于此——",t:357},
+  {text:"not knowing whether we're stuck",cn:"不知道自己是陷入了困境，",t:360},
+  {text:"or just standing at the edge of a new idea",cn:"还是正站在一个新认知的边缘，",t:362},
+  {text:"of what success looks like.",cn:"关于成功是什么样的。",t:364},
+];
+
+const complexWords=['measure','milestones','overwhelming','promotion','pursuing','subsequently','indicator','reevaluate','definition','outdated','preparing','competing','adventure','frustrated','nomads','concrete','graduated','suddenly','different','milestones','allowed'];
+
+// ═══════════════ HELPERS ═══════════════
+function fmtT(s){const m=Math.floor(s/60);return`${m}:${String(Math.floor(s%60)).padStart(2,'0')}`;}
+function chunkDur(i){return i<chunks.length-1?Math.max(1.5,chunks[i+1].t-chunks[i].t-0.2):4;}
+function getIdx(t){let r=0;for(let i=0;i<chunks.length;i++){if(t>=chunks[i].t)r=i;else break;}return r;}
+
+// word-by-word html with estimated timing per word
+function wordsHtml(text,chunkIdx){
+  const words=text.split(' ');
+  const dur=chunkDur(chunkIdx);
+  const perWord=dur/words.length;
+  return words.map((w,wi)=>`<span class="w" data-ci="${chunkIdx}" data-wi="${wi}" data-t="${(chunks[chunkIdx].t+wi*perWord).toFixed(2)}">${w}</span>`).join(' ');
+}
+
+function pickBlanks(text){
+  const ws=text.split(' ');
+  const longs=ws.map((w,i)=>({w:w.replace(/[^a-zA-Z]/g,''),i})).filter(x=>x.w.length>5);
+  if(!longs.length){const f=ws.findIndex(w=>w.replace(/[^a-zA-Z]/g,'').length>3);return[f<0?0:f];}
+  if(longs.length===1)return[longs[0].i];
+  return[longs[0].i,longs[Math.floor(longs.length*0.6)].i];
+}
+
+// ═══════════════ STATE ═══════════════
+let cur=0,player=null,playing=false;
+let isBlind=false,autoPause=false;
+let subLang='off'; // off|en|bi — syncs with left btn
+let modeTab='subtitle';
+let sm='single'; // single|cont|timed
+let dm='cn',fm='cn';
+let contCur=0,timedCur=0;
+let syncTimer=null;
+let notes={},recState={},recBlobs={};
+let timedTimer=null,cdInterval=null;
+let singlePauseTimers={};
+
+// ═══════════════ LOCAL VIDEO PLAYER ═══════════════
+// 封装本地 <video> 元素，使接口与原 YT.player 兼容
+function initLocalPlayer(){
+  const v=document.getElementById('ytp');
+  if(!v)return;
+  // 封装对象
+  player={
+    _v:v,
+    seekTo(t){v.currentTime=t;},
+    playVideo(){v.play();},
+    pauseVideo(){v.pause();},
+    getCurrentTime(){return v.currentTime;},
+    getPlaybackRate(){return v.playbackRate;}
+  };
+  v.addEventListener('play',()=>{playing=true;document.getElementById('btn-play').textContent='⏸';startSync();});
+  v.addEventListener('pause',()=>{playing=false;document.getElementById('btn-play').textContent='▶';stopSync();});
+  v.addEventListener('ended',()=>{playing=false;document.getElementById('btn-play').textContent='▶';stopSync();});
+}
+// 页面加载后初始化本地播放器（通过 window load 事件触发）
+function startSync(){
+  stopSync();
+  syncTimer=setInterval(()=>{
+    if(!player)return;
+    const t=player.getCurrentTime();
+    const idx=getIdx(t);
+    // update karaoke word highlight (subtitle view only)
+    if(modeTab==='subtitle')highlightWord(t);
+    if(idx!==cur){
+      cur=idx;
+      onCurChange();
+      // blind autopause: pause at sentence boundary
+      if(isBlind&&autoPause){
+        clearTimeout(window._apTimer);
+        player.pauseVideo();
+      }
+    }
+  },80);
+}
+function stopSync(){clearInterval(syncTimer);}
+
+function onCurChange(){
+  document.getElementById('vpf').style.width=Math.round((cur+1)/chunks.length*100)+'%';
+  if(modeTab==='subtitle')scrollSubTo(cur);
+  if(modeTab==='shadow'){
+    if(sm==='cont'){contCur=cur;renderContList();}
+    if(sm==='timed'){timedCur=cur;renderTimedList();}
+  }
+}
+
+// ═══════════════ LEFT VIDEO CONTROLS ═══════════════
+function vidGo(d){
+  const n=cur+d;
+  if(n>=0&&n<chunks.length){
+    cur=n;
+    if(player){player.seekTo(chunks[n].t,true);player.playVideo();}
+    onCurChange();
+  }
+}
+function togglePlay(){if(!player)return;playing?player.pauseVideo():player.playVideo();}
+
+// left btn: cycle subtitle lang AND sync right subtitle view
+// off → en → bi → off; button label changes
+function cycleSubLang(){
+  const states=['off','en','bi'];
+  const labels={off:'📄 字幕',en:'📄 英文',bi:'📄 双语'};
+  const cur_i=states.indexOf(subLang);
+  subLang=states[(cur_i+1)%states.length];
+  const btn=document.getElementById('btn-sub');
+  btn.textContent=labels[subLang];
+  btn.classList.toggle('active-pink',subLang!=='off');
+  // sync right subtitle view lang buttons
+  if(subLang!=='off'){
+    document.getElementById('slb-en').classList.toggle('active',subLang==='en');
+    document.getElementById('slb-bi').classList.toggle('active',subLang==='bi');
+    // switch to subtitle tab if not already there
+    if(modeTab!=='subtitle')setTab('subtitle');
+  }
+  // if blind mode ON, hide subtitle regardless
+  if(isBlind)return;
+  renderSubList();
+}
+
+// ═══════════════ BLIND ═══════════════
+function setAutoPause(checked){
+  autoPause=checked;
+  // 如果当前正在播放且开关打开，立即暂停到当前句末
+  if(autoPause&&player&&playing){
+    // 直接暂停视频以切换到单句模式
+    const t=player.getCurrentTime();
+    const idx=getIdx(t);
+    const end=chunks[idx].t+chunkDur(idx);
+    const remain=(end-t)*1000+300;
+    clearTimeout(window._apTimer);
+    window._apTimer=setTimeout(()=>{if(player&&autoPause)player.pauseVideo();},Math.max(0,remain));
+  } else if(!autoPause){
+    clearTimeout(window._apTimer);
+    // 如果视频被暂停且应该继续播放，恢复播放
+    if(player&&!playing&&isBlind){
+      player.playVideo();
+    }
+  }
+}
+function toggleBlind(){
+  isBlind=!isBlind;
+  document.getElementById('btn-blind').classList.toggle('active-pink',isBlind);
+  document.getElementById('ap-row').classList.toggle('show',isBlind);
+  if(!isBlind){
+    // 关闭盲听：重置自动暂停，恢复播放
+    autoPause=false;
+    document.getElementById('ap-tog').checked=false;
+    clearTimeout(window._apTimer);
+  }
+  // hide/show subtitle area
+  const sa=document.getElementById('sub-area');
+  if(isBlind){
+    sa.style.visibility='hidden';
+  } else {
+    sa.style.visibility='visible';
+    renderSubList();
+  }
+}
+
+// ═══════════════ SUBTITLE LIST + KARAOKE ═══════════════
+function renderSubList(){
+  if(subLang==='off'){
+    document.getElementById('sub-area').innerHTML='<div style="padding:20px;text-align:center;color:var(--ink3);font-size:13px">点击「字幕」切换显示模式</div>';
+    return;
+  }
+  const area=document.getElementById('sub-area');
+  area.innerHTML='';
+  chunks.forEach((c,i)=>{
+    const d=document.createElement('div');
+    d.className='sub-chunk'+(i===cur?' cur':'');
+    d.innerHTML=`<div class="sub-num">#${String(i+1).padStart(2,'0')} · ${fmtT(c.t)}</div>
+      <div class="sub-en" id="sen-${i}">${wordsHtml(c.text,i)}</div>
+      ${subLang==='bi'?`<div class="sub-cn">${c.cn}</div>`:''}`;
+    d.onclick=()=>{cur=i;if(player){player.seekTo(chunks[i].t,true);player.playVideo();}onCurChange();};
+    area.appendChild(d);
+  });
+  scrollSubTo(cur);
+}
+function scrollSubTo(i){
+  const area=document.getElementById('sub-area');
+  if(!area.children[i])return;
+  area.children[i].scrollIntoView({block:'nearest',behavior:'smooth'});
+  // update cur highlight
+  Array.from(area.children).forEach((el,j)=>el.classList.toggle('cur',j===i));
+}
+function setSubLang(l){
+  subLang=l;
+  document.getElementById('slb-en').classList.toggle('active',l==='en');
+  document.getElementById('slb-bi').classList.toggle('active',l==='bi');
+  // sync left button
+  const leftBtn=document.getElementById('btn-sub');
+  leftBtn.textContent=l==='en'?'📄 英文':'📄 双语';
+  leftBtn.classList.add('active-pink');
+  renderSubList();
+}
+
+// karaoke word highlight - uses actual video time for accurate sync
+let lastLitWord=null;
+function highlightWord(t){
+  if(subLang==='off')return;
+  // Find the current chunk
+  const ci=getIdx(t);
+  const chunk=chunks[ci];
+  const dur=chunkDur(ci);
+  const words=chunk.text.split(' ');
+  const count=words.length;
+  // Time within the chunk
+  const elapsed=t-chunk.t;
+  // Which word index should be lit (linear interpolation within chunk duration)
+  const wi=Math.min(count-1,Math.floor(elapsed/dur*count));
+  // Find the DOM element
+  const senEl=document.getElementById('sen-'+ci);
+  if(!senEl)return;
+  const wordEls=senEl.querySelectorAll('.w');
+  const target=wordEls[wi]||null;
+  if(target===lastLitWord)return;
+  if(lastLitWord)lastLitWord.classList.remove('lit');
+  if(target){target.classList.add('lit');lastLitWord=target;}
+}
+
+// ═══════════════ TABS ═══════════════
+function setTab(t){
+  // 停止旧标签的运行状态
+  if(modeTab==='shadow'){
+    if(sm==='timed')clearTimed();
+    if(sm==='single'){Object.keys(singlePauseTimers).forEach(k=>clearTimeout(singlePauseTimers[k]));singlePauseTimers={};}
+    if(player&&playing)player.pauseVideo();
+  }
+  modeTab=t;
+  ['subtitle','shadow','dictate','fill','note'].forEach(m=>{
+    document.getElementById('tab-'+m).classList.toggle('active',m===t);
+    document.getElementById('view-'+m).classList.toggle('show',m===t);
+  });
+  if(t==='subtitle')renderSubList();
+  else if(t==='shadow')renderSM();
+  else if(t==='dictate')renderDictate();
+  else if(t==='fill')renderFill();
+  else renderNote();
+}
+
+// ═══════════════ SHADOW MODE ═══════════════
+function setSM(m){
+  // 停止旧模式的所有计时器/录音/播放
+  if(sm==='timed'){clearTimed();}
+  if(sm==='single'){
+    // 清除所有单句暂停计时器
+    Object.keys(singlePauseTimers).forEach(k=>clearTimeout(singlePauseTimers[k]));
+    singlePauseTimers={};
+  }
+  if(sm==='cont'){
+    // 暂停播放
+  }
+  // 如果视频正在播放，暂停（切换模式时停止当前播放）
+  if(player&&playing)player.pauseVideo();
+  sm=m;
+  ['single','cont','timed'].forEach(s=>document.getElementById('sm-'+s).classList.toggle('active',s===m));
+  renderSM();
+}
+function renderSM(){
+  document.getElementById('smp-single').classList.toggle('show',sm==='single');
+  document.getElementById('smp-cont').classList.toggle('show',sm==='cont');
+  document.getElementById('smp-timed').classList.toggle('show',sm==='timed');
+  if(sm==='single')renderSingle();
+  else if(sm==='cont'){renderContList();}
+  else{renderTimedList();}
+}
+
+// ── SINGLE ──
+function renderSingle(){
+  document.getElementById('single-content').innerHTML=chunks.map((c,i)=>`
+    <div class="card" id="sc${i}">
+      <div class="card-meta">#${String(i+1).padStart(2,'0')} · ${fmtT(c.t)}</div>
+      <div class="card-en">${c.text}</div>
+      <div class="card-cn">${c.cn}</div>
+      <div class="card-btns">
+        <button class="cbtn pink" onclick="singlePlay(${i})">▶ 播放</button>
+        <button class="cbtn" id="recbtn${i}" onclick="toggleRec(${i})">🎙 录音</button>
+        <button class="cbtn green" id="pbbtn${i}" ${recBlobs[i]?'':'disabled style="opacity:.4;cursor:not-allowed"'} onclick="playRec(${i})">↩ 回放</button>
+        <span class="rec-st" id="recst${i}"></span>
+      </div>
+    </div>`).join('');
+}
+// single play: play one sentence then pause (independent of left player)
+function singlePlay(i){
+  if(!player)return;
+  clearTimeout(singlePauseTimers[i]);
+  player.seekTo(chunks[i].t,true);
+  player.playVideo();
+  const dur=chunkDur(i);
+  singlePauseTimers[i]=setTimeout(()=>{if(player)player.pauseVideo();},dur*1000+300);
+}
+
+// recording
+let recMR={},recChunks2={};
+function toggleRec(i){
+  const btn=document.getElementById('recbtn'+i);
+  const st=document.getElementById('recst'+i);
+  if(recMR[i]&&recMR[i].state==='recording'){
+    recMR[i].stop();
+  } else {
+    recChunks2[i]=[];
+    navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+      const mr=new MediaRecorder(stream);
+      recMR[i]=mr;
+      mr.ondataavailable=e=>recChunks2[i].push(e.data);
+      mr.onstop=()=>{
+        recBlobs[i]=new Blob(recChunks2[i],{type:'audio/webm'});
+        stream.getTracks().forEach(t=>t.stop());
+        btn.innerHTML='🎙 录音';btn.className='cbtn';
+        st.textContent='录音完成 ✓';
+        const pb=document.getElementById('pbbtn'+i);
+        if(pb){pb.removeAttribute('disabled');pb.style.opacity='1';pb.style.cursor='pointer';}
+      };
+      mr.start();
+      btn.innerHTML='<span class="rec-dot"></span> 停止';btn.className='cbtn red';
+      st.textContent='录音中...';
+    }).catch(()=>{st.textContent='无麦克风权限';});
+  }
+}
+function playRec(i){if(recBlobs[i])new Audio(URL.createObjectURL(recBlobs[i])).play();}
+
+// ── CONT ──
+function renderContList(){
+  const el=document.getElementById('cont-list');
+  el.innerHTML='';
+  chunks.forEach((c,i)=>{
+    const d=document.createElement('div');
+    d.className='srow'+(i===contCur?' cur':'');
+    d.innerHTML=`<div class="srow-num">#${String(i+1).padStart(2,'0')}</div>
+      <div class="srow-mask">━━━━━━━━━━━━━━━</div>`;
+    d.onclick=()=>{contCur=i;cur=i;renderContList();};
+    el.appendChild(d);
+  });
+  const ae=el.children[contCur];
+  if(ae)setTimeout(()=>ae.scrollIntoView({block:'nearest',behavior:'smooth'}),50);
+}
+function contGo(d){const n=contCur+d;if(n>=0&&n<chunks.length){contCur=n;cur=n;renderContList();}}
+function contPlay(){if(!player)return;cur=contCur;player.seekTo(chunks[contCur].t,true);player.playVideo();}
+
+// ── TIMED ──
+function renderTimedList(){
+  const el=document.getElementById('timed-list');
+  el.innerHTML='';
+  chunks.forEach((c,i)=>{
+    const d=document.createElement('div');
+    d.className='srow'+(i===timedCur?' cur':'');
+    d.innerHTML=`<div class="srow-num">#${String(i+1).padStart(2,'0')}</div>
+      <div class="srow-mask">━━━━━━━━━━━━━━━</div>
+      ${i===timedCur?`<div class="cd-wrap" id="cd-wrap"><div class="cd-label">跟读倒计时</div><div class="cd-bar"><div class="cd-fill" id="cd-fill" style="width:0%"></div></div></div>`:''}`
+    d.onclick=()=>{timedCur=i;cur=i;renderTimedList();};
+    el.appendChild(d);
+  });
+  const ae=el.children[timedCur];
+  if(ae)setTimeout(()=>ae.scrollIntoView({block:'nearest',behavior:'smooth'}),50);
+}
+function timedGo(d){
+  clearTimed();
+  const n=timedCur+d;
+  if(n>=0&&n<chunks.length){timedCur=n;cur=n;renderTimedList();}
+}
+function clearTimed(){clearTimeout(timedTimer);clearInterval(cdInterval);}
+function startTimed(){
+  if(!player)return;
+  clearTimed();
+  const i=timedCur;
+  const playDur=chunkDur(i);
+  player.seekTo(chunks[i].t,true);
+  player.playVideo();
+  timedTimer=setTimeout(()=>{
+    // beep
+    try{const ac=new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator();const g=ac.createGain();o.connect(g);g.connect(ac.destination);o.frequency.value=880;g.gain.value=0.25;o.start();setTimeout(()=>{g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.2);setTimeout(()=>o.stop(),200);},0);}catch(e){}
+    // countdown = playDur + 3s
+    const total=(playDur+3)*1000;
+    const start=Date.now();
+    const fill=document.getElementById('cd-fill');
+    if(fill){fill.style.width='100%';}
+    cdInterval=setInterval(()=>{
+      const el2=document.getElementById('cd-fill');
+      if(!el2){clearTimed();return;}
+      const pct=Math.max(0,100-(Date.now()-start)/total*100);
+      el2.style.width=pct+'%';
+      if(pct<=0){
+        clearTimed();
+        if(timedCur<chunks.length-1){
+          timedCur++;cur=timedCur;
+          renderTimedList();
+          
+          setTimeout(()=>startTimed(),200);
+        }
+      }
+    },80);
+  },playDur*1000+200);
+}
+
+// ═══════════════ DICTATE ═══════════════
+function setDM(m){
+  dm=m;
+  document.getElementById('dm-cn').classList.toggle('active',m==='cn');
+  document.getElementById('dm-none').classList.toggle('active',m==='none');
+  renderDictate();
+}
+function renderDictate(){
+  document.getElementById('dictate-content').innerHTML=chunks.map((c,i)=>`
+    <div class="dc-card">
+      <div class="dc-meta">#${String(i+1).padStart(2,'0')} · ${fmtT(c.t)}</div>
+      ${dm==='cn'?`<div class="dc-prompt">${c.cn}</div>`:'<div class="dc-prompt" style="color:var(--ink3);font-style:italic">（无提示）</div>'}
+      <button class="cbtn pink" style="margin-bottom:8px" onclick="dictPlay(${i})">▶ 播放</button>
+      <div class="dc-row">
+        <input class="dc-input" id="dci${i}" placeholder="输入你听到的英文…">
+        <button class="cbtn pink" onclick="checkDi(${i})">检查</button>
+      </div>
+      <div class="dc-answer" id="dca${i}">${c.text}</div>
+    </div>`).join('');
+}
+function dictPlay(i){
+  if(!player)return;
+  player.seekTo(chunks[i].t,true);
+  player.playVideo();
+  const dur=chunkDur(i);
+  clearTimeout(window._dp);
+  window._dp=setTimeout(()=>{if(player)player.pauseVideo();},dur*1000+300);
+}
+function checkDi(i){document.getElementById('dca'+i).classList.add('show');}
+
+// ═══════════════ FILL ═══════════════
+function setFM(m){
+  fm=m;
+  document.getElementById('fm-cn').classList.toggle('active',m==='cn');
+  document.getElementById('fm-none').classList.toggle('active',m==='none');
+  renderFill();
+}
+function fillHtml(text,ci){
+  const ws=text.split(' ');
+  const bi=new Set(pickBlanks(text));
+  return ws.map((w,wi)=>{
+    if(bi.has(wi)){
+      const clean=w.replace(/[^a-zA-Z']/g,'');
+      const trail=w.slice(clean.length);
+      return `<span class="blank-wd" id="bw${ci}_${wi}" data-ans="${clean}">${'_'.repeat(Math.max(4,clean.length))}</span>${trail}`;
+    }
+    return w;
+  }).join(' ');
+}
+function renderFill(){
+  document.getElementById('fill-content').innerHTML=chunks.map((c,i)=>`
+    <div class="dc-card">
+      <div class="dc-meta">#${String(i+1).padStart(2,'0')} · ${fmtT(c.t)}</div>
+      ${fm==='cn'?`<div class="dc-prompt">${c.cn}</div>`:''}
+      <div style="font-size:14px;font-family:var(--mono);line-height:2;margin-bottom:8px">${fillHtml(c.text,i)}</div>
+      <button class="cbtn pink" style="margin-bottom:8px" onclick="fillPlay(${i})">▶ 播放</button>
+      <div class="dc-row">
+        <input class="dc-input" id="fci${i}" placeholder="输入挖空的词（多个用逗号分隔）…">
+        <button class="cbtn pink" onclick="checkFill(${i})">检查</button>
+      </div>
+      <div class="dc-answer" id="fca${i}">${c.text}</div>
+    </div>`).join('');
+}
+function fillPlay(i){
+  if(!player)return;
+  player.seekTo(chunks[i].t,true);
+  player.playVideo();
+  clearTimeout(window._fp);
+  window._fp=setTimeout(()=>{if(player)player.pauseVideo();},chunkDur(i)*1000+300);
+}
+function checkFill(i){
+  document.getElementById('fca'+i).classList.add('show');
+  const ws=chunks[i].text.split(' ');
+  pickBlanks(chunks[i].text).forEach(wi=>{
+    const el=document.getElementById(`bw${i}_${wi}`);
+    if(el){el.textContent=ws[wi].replace(/[^a-zA-Z']/g,'');el.classList.add('rev');}
+  });
+}
+
+// ═══════════════ NOTE ═══════════════
+function renderNote(){
+  document.getElementById('note-content').innerHTML=chunks.map((c,i)=>`
+    <div class="note-card">
+      <div class="dc-meta">#${String(i+1).padStart(2,'0')} · ${fmtT(c.t)}</div>
+      <div style="font-size:14px;font-family:var(--mono);line-height:1.7;margin-bottom:3px">${c.text}</div>
+      <div style="font-size:12px;color:var(--ink2);margin-bottom:6px">${c.cn}</div>
+      <textarea class="note-input" id="ni${i}" placeholder="写下笔记、生词、造句…" onblur="saveNote(${i})">${notes[i]||''}</textarea>
+      <div class="note-saved" id="ns${i}">已保存 ✓</div>
+    </div>`).join('');
+}
+function saveNote(i){notes[i]=document.getElementById('ni'+i).value;const s=document.getElementById('ns'+i);s.style.display='block';setTimeout(()=>s.style.display='none',1500);}
+
+// ═══════════════ INIT ═══════════════
+renderSubList();
+renderSingle();
+
+// 页面加载后初始化本地播放器
+window.addEventListener('load',initLocalPlayer);
+</script>
+</body>
+</html>
